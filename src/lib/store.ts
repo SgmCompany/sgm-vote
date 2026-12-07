@@ -4,6 +4,7 @@ import type { Vote } from "./vote";
 export interface VoteStore {
   list(): Promise<Vote[]>;
   save(vote: Vote): Promise<void>;
+  remove(name: string): Promise<void>;
 }
 
 const KEY = "sgm:2027-01:votes";
@@ -20,6 +21,10 @@ export class RedisVoteStore implements VoteStore {
   async save(vote: Vote): Promise<void> {
     await this.redis.hset(KEY, { [vote.name]: vote });
   }
+
+  async remove(name: string): Promise<void> {
+    await this.redis.hdel(KEY, name);
+  }
 }
 
 /** 로컬 개발·테스트용. 서버 재시작 시 초기화됨 */
@@ -32,6 +37,10 @@ export class MemoryVoteStore implements VoteStore {
 
   async save(vote: Vote): Promise<void> {
     this.votes.set(vote.name, vote);
+  }
+
+  async remove(name: string): Promise<void> {
+    this.votes.delete(name);
   }
 }
 

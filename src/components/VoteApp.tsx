@@ -20,6 +20,11 @@ interface Results {
 const NAME_KEY = "sgm-vote:name";
 const ATTENDANCE_LABEL: Record<Attendance, string> = { yes: "참석", maybe: "미정", no: "불참" };
 
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export default function VoteApp({ candidates, members, maxPicks, askAttendance }: Props) {
   const [name, setName] = useState("");
   const [picks, setPicks] = useState<string[]>([]);
@@ -30,14 +35,15 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
   const [open, setOpen] = useState<string | null>(null);
   const [results, setResults] = useState<Results | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates]);
+  const mine = results?.votes.find((v) => v.name === name.trim());
 
   const load = useCallback(async () => {
     const res = await fetch("/api/votes", { cache: "no-store" });
     if (res.ok) setResults(await res.json());
-    else setMessage({ kind: "error", text: "결과를 불러오지 못했어요. 잠시 후 새로고침해 주세요." });
+    else setMessage({ kind: "error", text: "결과를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요." });
   }, []);
 
   useEffect(() => {
@@ -45,16 +51,15 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
     load();
   }, [load]);
 
-  // 이전에 낸 표가 있으면 불러와서 수정할 수 있게
+  // 이름을 고르면 그 사람이 이전에 낸 표를 불러와 고칠 수 있게 한다
   useEffect(() => {
-    const mine = results?.votes.find((v) => v.name === name.trim());
     if (!mine) return;
     setPicks(mine.picks);
     setNoPreference(mine.noPreference ?? false);
     setAttendance(mine.attendance ?? "");
     setCanDrive(mine.canDrive ?? false);
     setComment(mine.comment ?? "");
-  }, [name, results]);
+  }, [mine]);
 
   function togglePick(id: string) {
     setMessage(null);
@@ -77,8 +82,17 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
     });
   }
 
+  function resetForm() {
+    setPicks([]);
+    setNoPreference(false);
+    setAttendance("");
+    setCanDrive(false);
+    setComment("");
+  }
+
   async function submit() {
-    setSubmitting(true);
+    const revote = Boolean(mine);
+    setBusy(true);
     setMessage(null);
     try {
       const res = await fetch("/api/votes", {
@@ -88,64 +102,86 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
       });
       const data = await res.json();
       if (!res.ok) {
-        setMessage({ kind: "error", text: data.error ?? "제출에 실패했어요." });
+        setMessage({ kind: "error", text: data.error ?? "표를 내지 못했어요." });
         return;
       }
       localStorage.setItem(NAME_KEY, name.trim());
-      setMessage({ kind: "ok", text: "투표 완료! 다시 내면 수정돼요." });
+      setMessage({ kind: "ok", text: revote ? "표를 고쳐 냈어요." : "표를 냈어요. 언제든 다시 고칠 수 있어요." });
       await load();
     } catch {
-      setMessage({ kind: "error", text: "네트워크 오류가 발생했어요." });
+      setMessage({ kind: "error", text: "인터넷 연결을 확인하고 다시 내 주세요." });
     } finally {
-      setSubmitting(false);
+      setBusy(false);
+    }
+  }
+
+  async function withdraw() {
+    if (!mine) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/votes?name=${encodeURIComponent(mine.name)}`, { method: "DELETE" });
+      if (!res.ok) {
+        setMessage({ kind: "error", text: "표를 지우지 못했어요." });
+        return;
+      }
+      resetForm();
+      setMessage({ kind: "ok", text: `${mine.name}님의 표를 지웠어요. 새로 고르고 다시 내면 돼요.` });
+      await load();
+    } catch {
+      setMessage({ kind: "error", text: "인터넷 연결을 확인하고 다시 해 주세요." });
+    } finally {
+      setBusy(false);
     }
   }
 
   async function copyLink() {
     await navigator.clipboard.writeText(location.href);
-    setMessage({ kind: "ok", text: "링크를 복사했어요. 카톡에 붙여넣어 주세요!" });
+    setMessage({ kind: "ok", text: "링크를 복사했어요. 카톡방에 붙여 넣으면 돼요." });
   }
 
   const maxCount = Math.max(1, ...(results?.summary.rows.map((r) => r.count) ?? [0]));
+  const picked = noPreference ? "의견 없음" : picks.map((p) => byId.get(p)?.name).join(", ");
 
   return (
     <>
       <section>
-        <h2>후보지 {candidates.length}곳</h2>
-        <p className="hint">카드를 눌러 선택하고, ▾로 동선을 볼 수 있어요. {maxPicks === null ? "여러 곳 선택 가능." : `최대 ${maxPicks}곳.`}</p>
+        <h2>후보 {candidates.length}곳</h2>
+        <p className="hint">
+          {maxPicks === null ? "여러 곳을 골라도 돼요." : `최대 ${maxPicks}곳까지 고를 수 있어요.`} 표지판을 누르면
+          골라져요.
+        </p>
         <ul className="cards">
           {candidates.map((c) => {
             const selected = picks.includes(c.id);
+            const from = c.fromGwangmyeong;
             return (
-              <li key={c.id} className={`card ${selected ? "selected" : ""}`}>
+              <li key={c.id} className={`card${selected ? " selected" : ""}`}>
                 <button type="button" className="card-main" onClick={() => togglePick(c.id)} aria-pressed={selected}>
-                  <div className="card-head">
-                    <span className="check">{selected ? "✓" : ""}</span>
-                    <strong>{c.name}</strong>
-                    <span className="tag">{c.type}</span>
-                    <span className={`tag ${c.mode === "B_ONLY" ? "warn" : "ok"}`}>
-                      {c.mode === "B_ONLY" ? "B 전용" : "A·B"}
+                  <span className="card-top">
+                    <span className="box" aria-hidden="true" />
+                    <span className="place">{c.name}</span>
+                    <span className="price">
+                      {perPersonBudget(c.budget)}만<small>인당</small>
                     </span>
-                  </div>
-                  <p className="highlights">{c.highlights}</p>
-                  <dl className="meta">
-                    <div>
-                      <dt>{c.fromGwangmyeong.to ? `광명→${c.fromGwangmyeong.to.replace("까지", "")}` : "광명→"}</dt>
-                      <dd>
-                        최선 {formatDuration(c.fromGwangmyeong.best)} · 최악 {formatDuration(c.fromGwangmyeong.worst)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>귀경</dt>
-                      <dd>
-                        최선 {formatDuration(c.returnTrip.best)} · 최악 {formatDuration(c.returnTrip.worst)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>인당</dt>
-                      <dd>약 {perPersonBudget(c.budget)}만원</dd>
-                    </div>
-                  </dl>
+                  </span>
+                  <span className="kind">
+                    {c.type}
+                    <em className={c.mode === "B_ONLY" ? "late" : ""}>
+                      {c.mode === "B_ONLY" ? "둘째 날만" : "첫날·둘째 날"}
+                    </em>
+                  </span>
+                  <span className="highlights">{c.highlights}</span>
+                  <span className="times">
+                    <span>광명에서 {from.to ? from.to.replace("까지", "") + "까지" : ""}</span>
+                    <span>
+                      최선 {formatDuration(from.best)}, 최악 {formatDuration(from.worst)}
+                    </span>
+                    <span>일요일 귀경</span>
+                    <span>
+                      최선 {formatDuration(c.returnTrip.best)}, 최악 {formatDuration(c.returnTrip.worst)}
+                    </span>
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -153,54 +189,83 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                   onClick={() => setOpen(open === c.id ? null : c.id)}
                   aria-expanded={open === c.id}
                 >
-                  {open === c.id ? "▴ 동선 닫기" : "▾ 동선 보기"}
+                  {open === c.id ? "동선과 예산 접기" : "동선과 예산 보기"}
                 </button>
                 {open === c.id && (
                   <div className="plans">
                     {c.planA && (
                       <p>
-                        <b>A</b> {c.planA}
+                        <b>첫날 안</b>
+                        {c.planA}
                       </p>
                     )}
                     <p>
-                      <b>B</b> {c.planB}
+                      <b>둘째 날 안</b>
+                      {c.planB}
                     </p>
-                    <p className="budget">
-                      10명 총 {budgetTotal(c.budget)}만 = 숙소 {c.budget.lodging} · 콘텐츠 {c.budget.content} · 식비{" "}
-                      {c.budget.food} · 교통 {c.budget.transport}
-                    </p>
+                    <table className="budget">
+                      <tbody>
+                        <tr>
+                          <th>숙소</th>
+                          <td>{c.budget.lodging}만</td>
+                          <th>콘텐츠</th>
+                          <td>{c.budget.content}만</td>
+                        </tr>
+                        <tr>
+                          <th>식비</th>
+                          <td>{c.budget.food}만</td>
+                          <th>교통</th>
+                          <td>{c.budget.transport}만</td>
+                        </tr>
+                        <tr>
+                          <th colSpan={3}>10명 합계</th>
+                          <td>{budgetTotal(c.budget)}만</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </li>
             );
           })}
-          <li className={`card none ${noPreference ? "selected" : ""}`}>
+          <li className={`card none${noPreference ? " selected" : ""}`}>
             <button type="button" className="card-main" onClick={toggleNoPreference} aria-pressed={noPreference}>
-              <div className="card-head">
-                <span className="check">{noPreference ? "✓" : ""}</span>
-                <strong>의견 없음</strong>
-              </div>
-              <p className="highlights">어디든 좋아요. 다수결에 따를게요.</p>
+              <span className="card-top">
+                <span className="box" aria-hidden="true" />
+                <span className="place">의견 없음</span>
+              </span>
+              <span className="highlights">어디든 좋아요. 정해지는 곳으로 갈게요.</span>
             </button>
           </li>
         </ul>
       </section>
 
       <section className="form">
-        <h2>투표하기</h2>
+        <h2>{mine ? "표 고치기" : "투표하기"}</h2>
         <label className="field">
           <span>이름</span>
           {members.length > 0 ? (
-            <select value={name} onChange={(e) => setName(e.target.value)}>
-              <option value="">선택</option>
+            <select id="name" value={name} onChange={(e) => setName(e.target.value)}>
+              <option value="">이름을 골라 주세요</option>
               {members.map((m) => (
                 <option key={m}>{m}</option>
               ))}
             </select>
           ) : (
-            <input value={name} maxLength={20} placeholder="이름" onChange={(e) => setName(e.target.value)} />
+            <input id="name" value={name} maxLength={20} placeholder="이름" onChange={(e) => setName(e.target.value)} />
           )}
         </label>
+
+        {mine && (
+          <div className="mine">
+            <p>
+              {mine.name}님은 {formatTime(mine.updatedAt)}에 냈어요. 아래를 고쳐서 다시 내면 바뀌어요.
+            </p>
+            <button type="button" className="link danger" onClick={withdraw} disabled={busy}>
+              내 표 지우기
+            </button>
+          </div>
+        )}
 
         {askAttendance && (
           <>
@@ -220,77 +285,74 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
               </div>
             </div>
             <label className="checkbox">
-              <input type="checkbox" checked={canDrive} onChange={(e) => setCanDrive(e.target.checked)} />
-              차량 가져갈 수 있어요 (운전 가능)
+              <input id="canDrive" type="checkbox" checked={canDrive} onChange={(e) => setCanDrive(e.target.checked)} />
+              차를 가져갈 수 있어요
             </label>
           </>
         )}
 
         <label className="field">
-          <span>의견 (선택)</span>
+          <span>하고 싶은 말 (안 써도 돼요)</span>
           <textarea
+            id="comment"
             value={comment}
             maxLength={COMMENT_MAX}
             rows={3}
-            placeholder="예: 온천이면 다 좋아요 / 일요일은 일찍 와야 해요"
+            placeholder="온천이면 다 좋아요, 일요일은 일찍 와야 해요"
             onChange={(e) => setComment(e.target.value)}
           />
         </label>
 
-        <p className="picked">
-          선택:{" "}
-          {noPreference ? "의견 없음" : picks.length ? picks.map((p) => byId.get(p)?.name).join(", ") : "아직 없음"}
-        </p>
-        <button type="button" className="primary" onClick={submit} disabled={submitting}>
-          {submitting ? "제출 중..." : "투표 제출"}
+        <p className="picked">{picked ? `고른 곳: ${picked}` : "아직 고른 곳이 없어요."}</p>
+        <button type="button" className="primary" onClick={submit} disabled={busy}>
+          {busy ? "보내는 중" : mine ? "고쳐서 다시 내기" : "표 내기"}
         </button>
         {message && <p className={`message ${message.kind}`}>{message.text}</p>}
       </section>
 
       <section>
         <div className="results-head">
-          <h2>결과</h2>
+          <h2>지금까지 결과</h2>
           <button type="button" className="link" onClick={load}>
             새로고침
           </button>
         </div>
         {!results ? (
-          <p className="hint">불러오는 중...</p>
+          <p className="hint">불러오는 중</p>
         ) : (
           <>
             <p className="hint">
-              {results.summary.totalVoters}명 투표
+              {results.summary.totalVoters}명이 냈어요.
               {askAttendance &&
-                ` · 참석 ${results.summary.attending} · 미정 ${results.summary.maybe} · 차량 ${results.summary.drivers}대`}
+                ` 참석 ${results.summary.attending}명, 미정 ${results.summary.maybe}명, 차 ${results.summary.drivers}대.`}
             </p>
-            <ul className="bars">
-              {results.summary.rows.map((r) => (
-                <li key={r.id}>
-                  <div className="bar-label">
-                    <span>{byId.get(r.id)?.name}</span>
-                    <span>{r.count}표</span>
-                  </div>
-                  <div className="bar">
-                    <div style={{ width: `${(r.count / maxCount) * 100}%` }} />
-                  </div>
-                  {r.voters.length > 0 && <p className="voters">{r.voters.join(", ")}</p>}
+            <ol className="bars">
+              {results.summary.rows.map((r, i) => (
+                <li key={r.id} className={i === 0 && r.count > 0 ? "lead" : ""}>
+                  <span className="bar-name">{byId.get(r.id)?.name}</span>
+                  <span className="bar">
+                    <span style={{ width: `${(r.count / maxCount) * 100}%` }} />
+                  </span>
+                  <span className="bar-count">{r.count}표</span>
+                  {r.voters.length > 0 && <span className="voters">{r.voters.join(", ")}</span>}
                 </li>
               ))}
-            </ul>
+            </ol>
             {results.summary.noPreference.length > 0 && (
-              <p className="voters">
+              <p className="none-line">
                 의견 없음 {results.summary.noPreference.length}명: {results.summary.noPreference.join(", ")}
               </p>
             )}
             {results.votes.some((v) => v.comment) && (
               <>
-                <h3 className="sub">의견</h3>
+                <h3 className="sub">하고 싶은 말</h3>
                 <ul className="comments">
                   {results.votes
                     .filter((v) => v.comment)
                     .map((v) => (
                       <li key={v.name}>
-                        <b>{v.name}</b> {v.comment}
+                        <b>{v.name}</b>
+                        {v.comment}
                       </li>
                     ))}
                 </ul>
@@ -301,7 +363,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
       </section>
 
       <button type="button" className="share" onClick={copyLink}>
-        🔗 링크 복사해서 카톡에 공유
+        링크 복사해서 카톡방에 올리기
       </button>
     </>
   );

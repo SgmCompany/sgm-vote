@@ -16,14 +16,17 @@ export default async function Image() {
           flexDirection: "column",
           justifyContent: "center",
           alignItems: "center",
-          background: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)",
+          background: "#00663f",
+          border: "18px solid #00663f",
+          outline: "6px solid white",
+          outlineOffset: "-30px",
           color: "white",
           fontSize: 72,
           fontWeight: 700,
         }}
       >
         <div>SGM Winter Trip</div>
-        <div style={{ fontSize: 44, opacity: 0.8, marginTop: 16 }}>2027.01.16 - 01.17 · VOTE</div>
+        <div style={{ fontSize: 44,  marginTop: 16 }}>Jan 16 - 17, 2027. Where to?</div>
       </div>
     ),
     size,

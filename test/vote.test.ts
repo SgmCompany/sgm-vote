@@ -126,6 +126,15 @@ describe("MemoryVoteStore", () => {
     expect(all[0].picks).toEqual(["b"]);
   });
 
+  it("지우면 목록에서 빠지고, 다시 낼 수 있다", async () => {
+    const store = new MemoryVoteStore();
+    await store.save(vote("철수", ["a"]));
+    await store.remove("철수");
+    expect(await store.list()).toHaveLength(0);
+    await store.save(vote("철수", ["c"]));
+    expect((await store.list())[0].picks).toEqual(["c"]);
+  });
+
   function vote(name: string, picks: string[]): Vote {
     return { name, picks, updatedAt: "2026-12-07T00:00:00Z" };
   }

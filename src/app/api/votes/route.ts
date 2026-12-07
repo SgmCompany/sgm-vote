@@ -33,3 +33,13 @@ export async function POST(request: Request) {
   await getStore().save({ ...result.vote, updatedAt: new Date().toISOString() });
   return NextResponse.json({ ok: true });
 }
+
+/** 본인 표 지우기. 이름 명단 안의 이름만 받는다 */
+export async function DELETE(request: Request) {
+  const name = new URL(request.url).searchParams.get("name")?.trim() ?? "";
+  if (!TRIP.members.includes(name)) {
+    return NextResponse.json({ error: "멤버 명단에 없는 이름입니다." }, { status: 400 });
+  }
+  await getStore().remove(name);
+  return NextResponse.json({ ok: true });
+}
