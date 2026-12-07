@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { perPersonBudget, type Candidate } from "@/data/trip";
+import { budgetTotal, perPersonBudget, type Candidate } from "@/data/trip";
 import { formatDuration } from "@/lib/format";
 import { COMMENT_MAX, type Attendance, type Summary, type Vote } from "@/lib/vote";
 
@@ -132,7 +132,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                     </div>
                     <div>
                       <dt>인당</dt>
-                      <dd>약 {perPersonBudget(c)}만원</dd>
+                      <dd>약 {perPersonBudget(c.budget)}만원</dd>
                     </div>
                   </dl>
                 </button>
@@ -153,6 +153,10 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                     )}
                     <p>
                       <b>B</b> {c.planB}
+                    </p>
+                    <p className="budget">
+                      10명 총 {budgetTotal(c.budget)}만 = 숙소 {c.budget.lodging} · 콘텐츠 {c.budget.content} · 식비{" "}
+                      {c.budget.food} · 교통 {c.budget.transport}
                     </p>
                   </div>
                 )}

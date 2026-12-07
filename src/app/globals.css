@@ -343,3 +343,7 @@ h2 {
 .comments b {
   margin-right: 6px;
 }
+.plans .budget {
+  margin-top: 8px;
+  color: var(--muted);
+}

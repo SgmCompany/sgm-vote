@@ -118,7 +118,7 @@ describe("MemoryVoteStore", () => {
 });
 
 import { formatDuration } from "@/lib/format";
-import { CANDIDATES, perPersonBudget } from "@/data/trip";
+import { CANDIDATES, TRIP, budgetTotal, perPersonBudget } from "@/data/trip";
 
 describe("formatDuration", () => {
   it.each([
@@ -132,9 +132,17 @@ describe("formatDuration", () => {
 });
 
 describe("trip data", () => {
-  it("인당 예산은 10명 기준에 10%를 더해 반올림한다", () => {
-    expect(perPersonBudget({ budgetTotal: 235 })).toBe(26); // 235/10*1.1 = 25.85
-    expect(perPersonBudget({ budgetTotal: 304 })).toBe(33); // 33.44
+  it("총액은 항목 합이고, 인당 예산은 10명 기준에 10%를 더해 반올림한다", () => {
+    const gonjiam = { lodging: 50, content: 110, food: 70, transport: 9 };
+    expect(budgetTotal(gonjiam)).toBe(239);
+    expect(perPersonBudget(gonjiam)).toBe(26); // 239/10*1.1 = 26.29
+    expect(perPersonBudget({ lodging: 50, content: 17, food: 70, transport: 10 })).toBe(16); // 16.17
+  });
+
+  it("모든 후보의 10% 여유 포함 총액이 곗돈 안에 든다", () => {
+    for (const c of CANDIDATES) {
+      expect(budgetTotal(c.budget) * TRIP.budgetMarkup * 10_000).toBeLessThan(TRIP.fund);
+    }
   });
 
   it("모든 후보의 시간은 h 형식이고, 후보 id는 중복이 없다", () => {
