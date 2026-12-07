@@ -9,7 +9,7 @@ export interface TravelTime {
 }
 
 export interface Budget {
-  /** 10인 독채 펜션 1박 */
+  /** 10명 숙박 1박 (펜션 단체실·민박급, 30~50만 범위의 중간값) */
   lodging: number;
   /** 메인 콘텐츠 10명분 (입장·체험·장비) */
   content: number;
@@ -58,7 +58,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "1h10", worst: "1h40" },
     returnTrip: { best: "1h20", worst: "2h" },
     mode: "AB",
-    budget: { lodging: 50, content: 30, food: 70, transport: 11 },
+    budget: { lodging: 40, content: 30, food: 70, transport: 11 },
     planA: "토 테르메덴(후발대 직행 합류) → 바베큐",
     planB: "토 휴식 → 바베큐 / 일 테르메덴",
   },
@@ -70,7 +70,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "1h10", worst: "1h30" },
     returnTrip: { best: "1h40", worst: "2h30" },
     mode: "AB",
-    budget: { lodging: 50, content: 40, food: 70, transport: 14 },
+    budget: { lodging: 40, content: 40, food: 70, transport: 14 },
     planA: "토 스파도고(후발대 16시 합류) → 바베큐",
     planB: "토 휴식 → 바베큐 / 일 스파도고",
   },
@@ -82,7 +82,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "1h30", worst: "1h50" },
     returnTrip: { best: "1h50", worst: "2h30" },
     mode: "AB",
-    budget: { lodging: 50, content: 59, food: 70, transport: 22 },
+    budget: { lodging: 40, content: 59, food: 70, transport: 22 },
     planA: "토 청양 얼음분수축제 → 덕산 스파(후발대 합류) / 일 예당호",
     planB: "토 덕산 스파 → 저녁 / 일 청양 얼음분수축제",
   },
@@ -94,7 +94,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "1h", worst: "1h30" },
     returnTrip: { best: "1h", worst: "1h30" },
     mode: "AB",
-    budget: { lodging: 50, content: 110, food: 70, transport: 9 },
+    budget: { lodging: 40, content: 110, food: 70, transport: 9 },
     planA: "토 10~14시 스키 → 후발대 합류 → 저녁",
     planB: "토 휴식 → 저녁 / 일 09~13시 전원 스키",
   },
@@ -106,7 +106,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "1h40", worst: "2h10" },
     returnTrip: { best: "1h30", worst: "2h10" },
     mode: "AB",
-    budget: { lodging: 50, content: 17, food: 70, transport: 10 },
+    budget: { lodging: 40, content: 17, food: 70, transport: 10 },
     planA: "토 10~14시 빙어·송어 체험 → 두물머리 → 바베큐",
     planB: "토 휴식 → 바베큐 / 일 10~13시 축제",
   },
@@ -118,7 +118,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "2h", worst: "2h20" },
     returnTrip: { best: "2h", worst: "2h40" },
     mode: "AB",
-    budget: { lodging: 50, content: 30, food: 70, transport: 13 },
+    budget: { lodging: 40, content: 30, food: 70, transport: 13 },
     planA: "토 산정호수 → 비둘기낭 → 온천 → 바베큐",
     planB: "토 온천 → 바베큐 / 일 산정호수",
   },
@@ -130,7 +130,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "1h50", worst: "2h30" },
     returnTrip: { best: "2h", worst: "2h40" },
     mode: "AB",
-    budget: { lodging: 50, content: 30, food: 70, transport: 19 },
+    budget: { lodging: 40, content: 30, food: 70, transport: 19 },
     planA: "토 소금산 → 뮤지엄산 → 바베큐",
     planB: "토 휴식 → 바베큐 / 일 소금산",
   },
@@ -142,7 +142,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "2h20", worst: "2h50" },
     returnTrip: { best: "2h30", worst: "3h20" },
     mode: "B_ONLY",
-    budget: { lodging: 50, content: 45, food: 55, transport: 21 },
+    budget: { lodging: 40, content: 45, food: 55, transport: 21 },
     planB: "토 휴식 → 바베큐 / 일 09~12시 얼음낚시 → 송어 점심",
   },
   {
@@ -153,7 +153,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "2h20", worst: "2h50" },
     returnTrip: { best: "2h20", worst: "3h" },
     mode: "B_ONLY",
-    budget: { lodging: 50, content: 20, food: 70, transport: 18 },
+    budget: { lodging: 40, content: 20, food: 70, transport: 18 },
     planB: "토 휴식 → 바베큐 / 일 주상절리길 → 물윗길",
   },
   {
@@ -164,7 +164,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "2h", worst: "2h30", to: "춘천까지" },
     returnTrip: { best: "3h", worst: "3h40" },
     mode: "B_ONLY",
-    budget: { lodging: 50, content: 28, food: 55, transport: 20 },
+    budget: { lodging: 40, content: 28, food: 55, transport: 20 },
     planB: "토 춘천 숙소 / 일 화천 얼음낚시 → 산천어 구이",
   },
   {
@@ -175,7 +175,7 @@ export const CANDIDATES: Candidate[] = [
     fromGwangmyeong: { best: "2h20", worst: "2h50", to: "홍천까지" },
     returnTrip: { best: "3h", worst: "4h" },
     mode: "B_ONLY",
-    budget: { lodging: 50, content: 5, food: 70, transport: 30 },
+    budget: { lodging: 40, content: 5, food: 70, transport: 30 },
     planB: "토 홍천 숙소 / 일 자작나무숲",
   },
 ];

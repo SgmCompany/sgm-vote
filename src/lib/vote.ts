@@ -3,6 +3,8 @@ export type Attendance = "yes" | "maybe" | "no";
 export interface Vote {
   name: string;
   picks: string[];
+  /** 후보 선호 없음(어디든 OK). true면 picks는 비어 있다 */
+  noPreference?: boolean;
   attendance?: Attendance;
   canDrive?: boolean;
   comment?: string;
@@ -42,7 +44,13 @@ export function validateVote(input: unknown, rules: VoteRules): ValidationResult
     return { ok: false, error: "후보를 선택해 주세요." };
   }
   const picks = [...new Set(body.picks as string[])];
-  if (picks.length === 0) return { ok: false, error: "후보를 1곳 이상 선택해 주세요." };
+  const noPreference = body.noPreference === true;
+  if (noPreference && picks.length > 0) {
+    return { ok: false, error: "'의견 없음'과 후보를 함께 고를 수 없어요." };
+  }
+  if (!noPreference && picks.length === 0) {
+    return { ok: false, error: "후보를 1곳 이상 고르거나 '의견 없음'을 선택해 주세요." };
+  }
   if (rules.maxPicks !== null && picks.length > rules.maxPicks) {
     return { ok: false, error: `후보는 최대 ${rules.maxPicks}곳까지 고를 수 있어요.` };
   }
@@ -57,7 +65,7 @@ export function validateVote(input: unknown, rules: VoteRules): ValidationResult
   if (comment.length > COMMENT_MAX) {
     return { ok: false, error: `의견은 ${COMMENT_MAX}자 이내로 적어 주세요.` };
   }
-  const extra = comment ? { comment } : {};
+  const extra = { ...(noPreference ? { noPreference } : {}), ...(comment ? { comment } : {}) };
 
   if (!rules.askAttendance) return { ok: true, vote: { name, picks, ...extra } };
 
@@ -77,6 +85,8 @@ export interface TallyRow {
 export interface Summary {
   rows: TallyRow[];
   totalVoters: number;
+  /** 의견 없음으로 낸 사람 */
+  noPreference: string[];
   attending: number;
   maybe: number;
   drivers: number;
@@ -99,6 +109,7 @@ export function summarize(votes: readonly Vote[], candidateIds: readonly string[
   return {
     rows,
     totalVoters: votes.length,
+    noPreference: votes.filter((v) => v.noPreference).map((v) => v.name),
     attending: votes.filter((v) => v.attendance === "yes").length,
     maybe: votes.filter((v) => v.attendance === "maybe").length,
     drivers: votes.filter((v) => v.attendance !== "no" && v.canDrive).length,

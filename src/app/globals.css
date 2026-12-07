@@ -347,3 +347,6 @@ h2 {
   margin-top: 8px;
   color: var(--muted);
 }
+.card.none {
+  border-style: dashed;
+}

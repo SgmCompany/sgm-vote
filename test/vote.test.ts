@@ -23,13 +23,19 @@ describe("validateVote", () => {
     ["객체가 아님", null],
     ["이름 없음", { ...valid, name: "  " }],
     ["이름 20자 초과", { ...valid, name: "가".repeat(21) }],
-    ["선택 없음", { ...valid, picks: [] }],
+    ["선택도 의견 없음도 아님", { ...valid, picks: [] }],
+    ["의견 없음인데 후보도 고름", { ...valid, noPreference: true }],
     ["picks가 배열 아님", { ...valid, picks: "a" }],
     ["최대 선택 초과", { ...valid, picks: ["a", "b", "c"] }],
     ["없는 후보", { ...valid, picks: ["z"] }],
     ["참석 여부 누락", { ...valid, attendance: undefined }],
   ])("%s이면 거절한다", (_, input) => {
     expect(validateVote(input, rules).ok).toBe(false);
+  });
+
+  it("의견 없음은 후보 없이 통과한다", () => {
+    const r = validateVote({ ...valid, picks: [], noPreference: true }, rules);
+    expect(r.ok && r.vote).toEqual({ name: "철수", picks: [], noPreference: true, attendance: "yes", canDrive: true });
   });
 
   it("중복 선택은 하나로 합쳐 최대 개수를 판단한다", () => {
@@ -75,6 +81,14 @@ describe("summarize", () => {
     attendance,
     canDrive,
     updatedAt: "2026-12-07T00:00:00Z",
+  });
+
+  it("의견 없음은 후보 표에 들어가지 않고 따로 모은다", () => {
+    const none: Vote = { ...vote("3", [], "yes"), noPreference: true };
+    const s = summarize([vote("1", ["a"], "yes"), none], rules.candidateIds);
+    expect(s.noPreference).toEqual(["3"]);
+    expect(s.rows.reduce((n, r) => n + r.count, 0)).toBe(1);
+    expect(s.totalVoters).toBe(2);
   });
 
   it("득표수 내림차순, 동률이면 후보 순서를 유지한다", () => {

@@ -23,6 +23,7 @@ const ATTENDANCE_LABEL: Record<Attendance, string> = { yes: "참석", maybe: "�
 export default function VoteApp({ candidates, members, maxPicks, askAttendance }: Props) {
   const [name, setName] = useState("");
   const [picks, setPicks] = useState<string[]>([]);
+  const [noPreference, setNoPreference] = useState(false);
   const [attendance, setAttendance] = useState<Attendance | "">("");
   const [canDrive, setCanDrive] = useState(false);
   const [comment, setComment] = useState("");
@@ -49,6 +50,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
     const mine = results?.votes.find((v) => v.name === name.trim());
     if (!mine) return;
     setPicks(mine.picks);
+    setNoPreference(mine.noPreference ?? false);
     setAttendance(mine.attendance ?? "");
     setCanDrive(mine.canDrive ?? false);
     setComment(mine.comment ?? "");
@@ -56,6 +58,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
 
   function togglePick(id: string) {
     setMessage(null);
+    setNoPreference(false);
     setPicks((prev) => {
       if (prev.includes(id)) return prev.filter((p) => p !== id);
       if (maxPicks !== null && prev.length >= maxPicks) {
@@ -66,6 +69,14 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
     });
   }
 
+  function toggleNoPreference() {
+    setMessage(null);
+    setNoPreference((prev) => {
+      if (!prev) setPicks([]);
+      return !prev;
+    });
+  }
+
   async function submit() {
     setSubmitting(true);
     setMessage(null);
@@ -73,7 +84,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
       const res = await fetch("/api/votes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, picks, attendance, canDrive, comment }),
+        body: JSON.stringify({ name, picks, noPreference, attendance, canDrive, comment }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -163,6 +174,15 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
               </li>
             );
           })}
+          <li className={`card none ${noPreference ? "selected" : ""}`}>
+            <button type="button" className="card-main" onClick={toggleNoPreference} aria-pressed={noPreference}>
+              <div className="card-head">
+                <span className="check">{noPreference ? "✓" : ""}</span>
+                <strong>의견 없음</strong>
+              </div>
+              <p className="highlights">어디든 좋아요. 다수결에 따를게요.</p>
+            </button>
+          </li>
         </ul>
       </section>
 
@@ -218,7 +238,8 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
         </label>
 
         <p className="picked">
-          선택: {picks.length ? picks.map((p) => byId.get(p)?.name).join(", ") : "없음"}
+          선택:{" "}
+          {noPreference ? "의견 없음" : picks.length ? picks.map((p) => byId.get(p)?.name).join(", ") : "아직 없음"}
         </p>
         <button type="button" className="primary" onClick={submit} disabled={submitting}>
           {submitting ? "제출 중..." : "투표 제출"}
@@ -256,6 +277,11 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                 </li>
               ))}
             </ul>
+            {results.summary.noPreference.length > 0 && (
+              <p className="voters">
+                의견 없음 {results.summary.noPreference.length}명: {results.summary.noPreference.join(", ")}
+              </p>
+            )}
             {results.votes.some((v) => v.comment) && (
               <>
                 <h3 className="sub">의견</h3>
