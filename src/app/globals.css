@@ -400,6 +400,10 @@ h2 {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.results-links {
+  display: flex;
+  gap: 14px;
+}
 .link.danger {
   color: var(--error);
 }
@@ -498,4 +502,61 @@ h2 {
   font-weight: 700;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
   cursor: pointer;
+}
+
+/* 결과표 */
+.report h1 {
+  margin: 28px 0 8px;
+  font-size: 40px;
+}
+.report h2 {
+  margin-top: 28px;
+  font-size: 24px;
+}
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.report-actions a {
+  padding: 10px 16px;
+  border: 2px solid var(--sign);
+  border-radius: 8px;
+  color: var(--sign-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.scroll {
+  overflow-x: auto;
+}
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.grid th,
+.grid td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.grid th {
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+.grid .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.grid .nowrap,
+.grid td:first-child {
+  white-space: nowrap;
+}
+.grid tr.empty td {
+  color: var(--muted);
+}
+.report .page,
+main.report {
+  max-width: 960px;
 }

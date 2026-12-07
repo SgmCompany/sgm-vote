@@ -44,21 +44,26 @@ export class MemoryVoteStore implements VoteStore {
   }
 }
 
-let store: VoteStore | undefined;
+// 개발 서버는 라우트마다 모듈을 따로 올리므로 메모리 저장소는 globalThis에 하나만 둔다
+const globalStore = globalThis as { __sgmVoteStore?: VoteStore };
 
 export function getStore(): VoteStore {
-  if (store) return store;
+  if (globalStore.__sgmVoteStore) return globalStore.__sgmVoteStore;
+  globalStore.__sgmVoteStore = createStore();
+  return globalStore.__sgmVoteStore;
+}
+
+function createStore(): VoteStore {
   // Vercel Marketplace 연동은 KV_*, Upstash 콘솔 직접 생성은 UPSTASH_* 이름으로 주입됨
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
 
   if (url && token) {
-    store = new RedisVoteStore(new Redis({ url, token }));
+    return new RedisVoteStore(new Redis({ url, token }));
   } else if (process.env.NODE_ENV === "production") {
     throw new Error("Redis 환경변수(KV_REST_API_URL/TOKEN)가 설정되지 않았습니다.");
   } else {
     console.warn("[store] Redis 환경변수가 없어 메모리 저장소를 사용합니다.");
-    store = new MemoryVoteStore();
+    return new MemoryVoteStore();
   }
-  return store;
 }

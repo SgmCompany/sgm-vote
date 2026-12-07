@@ -182,3 +182,26 @@ describe("trip data", () => {
     for (const c of CANDIDATES) expect(Boolean(c.planA)).toBe(c.mode === "AB");
   });
 });
+
+import { buildReport } from "@/lib/report";
+
+describe("report", () => {
+  const names = new Map([
+    ["a", "이천"],
+    ["b", "양평"],
+  ]);
+  const votes: Vote[] = [
+    { name: "철수", picks: ["b", "a"], attendance: "yes", canDrive: true, comment: '좋아, "온천"', updatedAt: "2026-12-07T03:05:00Z" },
+    { name: "영희", picks: [], noPreference: true, attendance: "maybe", updatedAt: "2026-12-07T03:06:00Z" },
+  ];
+
+  it("멤버 순서대로, 안 낸 사람도 포함한다", () => {
+    const rows = buildReport(votes, ["영희", "민수", "철수"], names);
+    expect(rows.map((r) => [r.name, r.voted, r.picks])).toEqual([
+      ["영희", true, "의견 없음"],
+      ["민수", false, ""],
+      ["철수", true, "양평, 이천"],
+    ]);
+    expect(rows[2].votedAt).toContain("12:05"); // KST
+  });
+});

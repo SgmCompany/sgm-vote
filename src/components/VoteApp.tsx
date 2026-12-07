@@ -313,9 +313,14 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
       <section>
         <div className="results-head">
           <h2>지금까지 결과</h2>
-          <button type="button" className="link" onClick={load}>
-            새로고침
-          </button>
+          <span className="results-links">
+            <a className="link" href="/results">
+              표로 보기
+            </a>
+            <button type="button" className="link" onClick={load}>
+              새로고침
+            </button>
+          </span>
         </div>
         {!results ? (
           <p className="hint">불러오는 중</p>
