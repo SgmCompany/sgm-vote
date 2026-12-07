@@ -1,14 +1,22 @@
 export type Mode = "AB" | "B_ONLY";
 
+/** 주말 혼잡 기준 추정 소요시간. best=한산할 때, worst=정체 심할 때 */
+export interface TravelTime {
+  best: string;
+  worst: string;
+  /** 목적지가 아닌 숙소 기준일 때 표시 (예: "춘천까지") */
+  to?: string;
+}
+
 export interface Candidate {
   id: string;
   name: string;
   type: string;
   highlights: string;
-  /** 후발대 광명 출발, 토요일 오후 주말 혼잡 기준 추정 */
-  fromGwangmyeong: string;
-  /** 일요일 오후 귀경 추정 */
-  returnTrip: string;
+  /** 후발대 광명 출발, 토요일 오후 */
+  fromGwangmyeong: TravelTime;
+  /** 일요일 오후 귀경 */
+  returnTrip: TravelTime;
   mode: Mode;
   /** 8명 기준 총액(만원) */
   budgetTotal: number;
@@ -21,8 +29,10 @@ export const TRIP = {
   dates: "2027.01.16(토) ~ 01.17(일)",
   fund: 3_652_805,
   headcountAssumed: 8,
+  /** 인당 예산 여유분 (10% 상향) */
+  budgetMarkup: 1.1,
   /** 비어 있으면 이름 직접 입력, 채우면 드롭다운으로 제한 */
-  members: [] as string[],
+  members: ["김성민", "김장훈", "김홍규", "나태웅", "박준현", "배규환", "소천호", "양보근", "홍주원", "최용권"] as string[],
   /** null이면 선택 개수 제한 없음 */
   maxPicks: null as number | null,
   askAttendance: true,
@@ -33,24 +43,24 @@ export const CANDIDATES: Candidate[] = [
     id: "icheon",
     name: "이천",
     type: "온천·찜질",
-    highlights: "테르메덴 온천·찜질, 쌀밥정식",
-    fromGwangmyeong: "1h10~1h40",
-    returnTrip: "1h20~2h",
+    highlights: "테르메덴 온천·찜질",
+    fromGwangmyeong: { best: "1h10", worst: "1h40" },
+    returnTrip: { best: "1h20", worst: "2h" },
     mode: "AB",
     budgetTotal: 190,
-    planA: "토 쌀밥정식 → 테르메덴(후발대 직행 합류) → 바베큐",
-    planB: "토 휴식 → 바베큐 / 일 테르메덴 → 쌀밥정식",
+    planA: "토 테르메덴(후발대 직행 합류) → 바베큐",
+    planB: "토 휴식 → 바베큐 / 일 테르메덴",
   },
   {
     id: "asan",
     name: "아산",
     type: "온천·찜질",
-    highlights: "파라다이스 스파도고, 온양온천시장",
-    fromGwangmyeong: "1h10~1h30",
-    returnTrip: "1h40~2h30",
+    highlights: "파라다이스 스파도고",
+    fromGwangmyeong: { best: "1h10", worst: "1h30" },
+    returnTrip: { best: "1h40", worst: "2h30" },
     mode: "AB",
     budgetTotal: 202,
-    planA: "토 스파도고(후발대 16시 합류) → 바베큐 / 일 온양온천시장",
+    planA: "토 스파도고(후발대 16시 합류) → 바베큐",
     planB: "토 휴식 → 바베큐 / 일 스파도고",
   },
   {
@@ -58,8 +68,8 @@ export const CANDIDATES: Candidate[] = [
     name: "덕산 + 청양",
     type: "온천 + 축제",
     highlights: "스플라스 리솜 온천, 청양 얼음분수축제, 예당호 출렁다리",
-    fromGwangmyeong: "1h30~1h50",
-    returnTrip: "1h50~2h30",
+    fromGwangmyeong: { best: "1h30", worst: "1h50" },
+    returnTrip: { best: "1h50", worst: "2h30" },
     mode: "AB",
     budgetTotal: 219,
     planA: "토 청양 얼음분수축제 → 덕산 스파(후발대 합류) / 일 예당호",
@@ -70,8 +80,8 @@ export const CANDIDATES: Candidate[] = [
     name: "곤지암",
     type: "스키",
     highlights: "곤지암 스키·보드",
-    fromGwangmyeong: "1h~1h30",
-    returnTrip: "1h~1h30",
+    fromGwangmyeong: { best: "1h", worst: "1h30" },
+    returnTrip: { best: "1h", worst: "1h30" },
     mode: "AB",
     budgetTotal: 241,
     planA: "토 10~14시 스키 → 후발대 합류 → 저녁",
@@ -82,8 +92,8 @@ export const CANDIDATES: Candidate[] = [
     name: "양평",
     type: "축제",
     highlights: "빙송어축제(빙어 뜰채·송어 맨손잡기·낚시·썰매)",
-    fromGwangmyeong: "1h40~2h10",
-    returnTrip: "1h30~2h10",
+    fromGwangmyeong: { best: "1h40", worst: "2h10" },
+    returnTrip: { best: "1h30", worst: "2h10" },
     mode: "AB",
     budgetTotal: 179,
     planA: "토 10~14시 빙어·송어 체험 → 두물머리 → 바베큐",
@@ -94,8 +104,8 @@ export const CANDIDATES: Candidate[] = [
     name: "포천",
     type: "축제 + 트레킹 + 온천",
     highlights: "산정호수 썰매축제·둘레길, 비둘기낭폭포, 온천",
-    fromGwangmyeong: "2h~2h20",
-    returnTrip: "2h~2h40",
+    fromGwangmyeong: { best: "2h", worst: "2h20" },
+    returnTrip: { best: "2h", worst: "2h40" },
     mode: "AB",
     budgetTotal: 194,
     planA: "토 산정호수 → 비둘기낭 → 온천 → 바베큐",
@@ -106,8 +116,8 @@ export const CANDIDATES: Candidate[] = [
     name: "원주",
     type: "트레킹·경관",
     highlights: "소금산 출렁다리·울렁다리·케이블카, 뮤지엄산",
-    fromGwangmyeong: "1h50~2h30",
-    returnTrip: "2h~2h40",
+    fromGwangmyeong: { best: "1h50", worst: "2h30" },
+    returnTrip: { best: "2h", worst: "2h40" },
     mode: "AB",
     budgetTotal: 190,
     planA: "토 소금산 → 뮤지엄산 → 바베큐",
@@ -118,8 +128,8 @@ export const CANDIDATES: Candidate[] = [
     name: "홍천",
     type: "축제",
     highlights: "홍천강 꽁꽁축제(인삼송어 얼음낚시·맨손잡기)",
-    fromGwangmyeong: "2h20~2h50",
-    returnTrip: "2h30~3h20",
+    fromGwangmyeong: { best: "2h20", worst: "2h50" },
+    returnTrip: { best: "2h30", worst: "3h20" },
     mode: "B_ONLY",
     budgetTotal: 187,
     planB: "토 휴식 → 바베큐 / 일 09~12시 얼음낚시 → 송어 점심",
@@ -129,8 +139,8 @@ export const CANDIDATES: Candidate[] = [
     name: "철원",
     type: "트레킹·경관",
     highlights: "한탄강 주상절리길, 물윗길 얼음트레킹축제",
-    fromGwangmyeong: "2h20~2h50",
-    returnTrip: "2h20~3h",
+    fromGwangmyeong: { best: "2h20", worst: "2h50" },
+    returnTrip: { best: "2h20", worst: "3h" },
     mode: "B_ONLY",
     budgetTotal: 163,
     planB: "토 휴식 → 바베큐 / 일 주상절리길 → 물윗길",
@@ -140,21 +150,26 @@ export const CANDIDATES: Candidate[] = [
     name: "화천 (숙소 춘천)",
     type: "축제",
     highlights: "산천어축제 얼음낚시·맨손잡기 (1/9~31)",
-    fromGwangmyeong: "춘천까지 2h~2h30",
-    returnTrip: "3h~3h40",
+    fromGwangmyeong: { best: "2h", worst: "2h30", to: "춘천까지" },
+    returnTrip: { best: "3h", worst: "3h40" },
     mode: "B_ONLY",
     budgetTotal: 186,
-    planB: "토 춘천 숙소, 닭갈비 / 일 화천 얼음낚시 → 산천어 구이",
+    planB: "토 춘천 숙소 / 일 화천 얼음낚시 → 산천어 구이",
   },
   {
     id: "inje",
     name: "인제 (숙소 홍천)",
     type: "트레킹·경관",
     highlights: "원대리 자작나무숲 설경 (아이젠 필수)",
-    fromGwangmyeong: "홍천까지 2h20~2h50",
-    returnTrip: "3h~4h",
+    fromGwangmyeong: { best: "2h20", worst: "2h50", to: "홍천까지" },
+    returnTrip: { best: "3h", worst: "4h" },
     mode: "B_ONLY",
     budgetTotal: 164,
-    planB: "토 홍천 숙소 / 일 자작나무숲 → 황태국",
+    planB: "토 홍천 숙소 / 일 자작나무숲",
   },
 ];
+
+/** 인당 예산(만원): 총액 ÷ 기준 인원 × 여유분, 반올림 */
+export function perPersonBudget(c: Pick<Candidate, "budgetTotal">): number {
+  return Math.round((c.budgetTotal / TRIP.headcountAssumed) * TRIP.budgetMarkup);
+}

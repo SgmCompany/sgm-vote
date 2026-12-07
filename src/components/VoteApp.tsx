@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { TRIP, type Candidate } from "@/data/trip";
+import { perPersonBudget, type Candidate } from "@/data/trip";
+import { formatDuration } from "@/lib/format";
 import { COMMENT_MAX, type Attendance, type Summary, type Vote } from "@/lib/vote";
 
 interface Props {
@@ -118,16 +119,20 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                   <p className="highlights">{c.highlights}</p>
                   <dl className="meta">
                     <div>
-                      <dt>광명→</dt>
-                      <dd>{c.fromGwangmyeong}</dd>
+                      <dt>{c.fromGwangmyeong.to ? `광명→${c.fromGwangmyeong.to.replace("까지", "")}` : "광명→"}</dt>
+                      <dd>
+                        최선 {formatDuration(c.fromGwangmyeong.best)} · 최악 {formatDuration(c.fromGwangmyeong.worst)}
+                      </dd>
                     </div>
                     <div>
                       <dt>귀경</dt>
-                      <dd>{c.returnTrip}</dd>
+                      <dd>
+                        최선 {formatDuration(c.returnTrip.best)} · 최악 {formatDuration(c.returnTrip.worst)}
+                      </dd>
                     </div>
                     <div>
                       <dt>인당</dt>
-                      <dd>약 {Math.round(c.budgetTotal / TRIP.headcountAssumed)}만</dd>
+                      <dd>약 {perPersonBudget(c)}만원</dd>
                     </div>
                   </dl>
                 </button>

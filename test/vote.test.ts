@@ -116,3 +116,38 @@ describe("MemoryVoteStore", () => {
     return { name, picks, updatedAt: "2026-12-07T00:00:00Z" };
   }
 });
+
+import { formatDuration } from "@/lib/format";
+import { CANDIDATES, perPersonBudget } from "@/data/trip";
+
+describe("formatDuration", () => {
+  it.each([
+    ["1h10", "1시간 10분"],
+    ["2h", "2시간"],
+    ["3h40", "3시간 40분"],
+    ["?", "?"],
+  ])("%s → %s", (input, expected) => {
+    expect(formatDuration(input)).toBe(expected);
+  });
+});
+
+describe("trip data", () => {
+  it("인당 예산은 8명 기준에 10%를 더해 반올림한다", () => {
+    expect(perPersonBudget({ budgetTotal: 190 })).toBe(26); // 190/8*1.1 = 26.1
+    expect(perPersonBudget({ budgetTotal: 241 })).toBe(33); // 33.1
+  });
+
+  it("모든 후보의 시간은 h 형식이고, 후보 id는 중복이 없다", () => {
+    for (const c of CANDIDATES) {
+      for (const t of [c.fromGwangmyeong, c.returnTrip]) {
+        expect(t.best).toMatch(/^\d+h(\d+)?$/);
+        expect(t.worst).toMatch(/^\d+h(\d+)?$/);
+      }
+    }
+    expect(new Set(CANDIDATES.map((c) => c.id)).size).toBe(CANDIDATES.length);
+  });
+
+  it("B 전용이 아닌 후보만 A 동선을 가진다", () => {
+    for (const c of CANDIDATES) expect(Boolean(c.planA)).toBe(c.mode === "AB");
+  });
+});
