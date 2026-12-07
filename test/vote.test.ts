@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { summarize, validateVote, type Vote, type VoteRules } from "@/lib/vote";
+import { MemoryVoteStore } from "@/lib/store";
+
+const rules: VoteRules = {
+  candidateIds: ["a", "b", "c"],
+  members: [],
+  maxPicks: 2,
+  askAttendance: true,
+};
+
+const valid = { name: " 철수 ", picks: ["a"], attendance: "yes", canDrive: true };
+
+describe("validateVote", () => {
+  it("이름을 trim하고 정상 표를 통과시킨다", () => {
+    expect(validateVote(valid, rules)).toEqual({
+      ok: true,
+      vote: { name: "철수", picks: ["a"], attendance: "yes", canDrive: true },
+    });
+  });
+
+  it.each([
+    ["객체가 아님", null],
+    ["이름 없음", { ...valid, name: "  " }],
+    ["이름 20자 초과", { ...valid, name: "가".repeat(21) }],
+    ["선택 없음", { ...valid, picks: [] }],
+    ["picks가 배열 아님", { ...valid, picks: "a" }],
+    ["최대 선택 초과", { ...valid, picks: ["a", "b", "c"] }],
+    ["없는 후보", { ...valid, picks: ["z"] }],
+    ["참석 여부 누락", { ...valid, attendance: undefined }],
+  ])("%s이면 거절한다", (_, input) => {
+    expect(validateVote(input, rules).ok).toBe(false);
+  });
+
+  it("중복 선택은 하나로 합쳐 최대 개수를 판단한다", () => {
+    const r = validateVote({ ...valid, picks: ["a", "a", "b"] }, rules);
+    expect(r.ok && r.vote.picks).toEqual(["a", "b"]);
+  });
+
+  it("멤버 명단이 있으면 명단 밖 이름을 거절한다", () => {
+    const withMembers = { ...rules, members: ["영희"] };
+    expect(validateVote(valid, withMembers).ok).toBe(false);
+    expect(validateVote({ ...valid, name: "영희" }, withMembers).ok).toBe(true);
+  });
+
+  it("참석 여부를 묻지 않으면 참석 필드를 저장하지 않는다", () => {
+    const r = validateVote({ name: "철수", picks: ["a"] }, { ...rules, askAttendance: false });
+    expect(r).toEqual({ ok: true, vote: { name: "철수", picks: ["a"] } });
+  });
+});
+
+describe("summarize", () => {
+  const vote = (name: string, picks: string[], attendance: Vote["attendance"], canDrive = false): Vote => ({
+    name,
+    picks,
+    attendance,
+    canDrive,
+    updatedAt: "2026-12-07T00:00:00Z",
+  });
+
+  it("득표수 내림차순, 동률이면 후보 순서를 유지한다", () => {
+    const s = summarize([vote("1", ["c", "b"], "yes"), vote("2", ["c"], "yes")], rules.candidateIds);
+    expect(s.rows.map((r) => [r.id, r.count])).toEqual([
+      ["c", 2],
+      ["b", 1],
+      ["a", 0],
+    ]);
+    expect(s.rows[0].voters).toEqual(["1", "2"]);
+  });
+
+  it("삭제된 후보에 대한 표는 무시한다", () => {
+    const s = summarize([vote("1", ["gone", "a"], "yes")], rules.candidateIds);
+    expect(s.rows.find((r) => r.id === "a")?.count).toBe(1);
+    expect(s.rows).toHaveLength(3);
+  });
+
+  it("참석·미정 인원과 불참자를 제외한 차량 수를 센다", () => {
+    const s = summarize(
+      [vote("1", ["a"], "yes", true), vote("2", ["a"], "maybe", true), vote("3", ["a"], "no", true)],
+      rules.candidateIds,
+    );
+    expect(s).toMatchObject({ totalVoters: 3, attending: 1, maybe: 1, drivers: 2 });
+  });
+});
+
+describe("MemoryVoteStore", () => {
+  it("같은 이름으로 다시 저장하면 덮어쓴다 (1인 1표)", async () => {
+    const store = new MemoryVoteStore();
+    await store.save(vote("철수", ["a"]));
+    await store.save(vote("철수", ["b"]));
+    const all = await store.list();
+    expect(all).toHaveLength(1);
+    expect(all[0].picks).toEqual(["b"]);
+  });
+
+  function vote(name: string, picks: string[]): Vote {
+    return { name, picks, updatedAt: "2026-12-07T00:00:00Z" };
+  }
+});
