@@ -132,9 +132,9 @@ describe("formatDuration", () => {
 });
 
 describe("trip data", () => {
-  it("인당 예산은 8명 기준에 10%를 더해 반올림한다", () => {
-    expect(perPersonBudget({ budgetTotal: 190 })).toBe(26); // 190/8*1.1 = 26.1
-    expect(perPersonBudget({ budgetTotal: 241 })).toBe(33); // 33.1
+  it("인당 예산은 10명 기준에 10%를 더해 반올림한다", () => {
+    expect(perPersonBudget({ budgetTotal: 235 })).toBe(26); // 235/10*1.1 = 25.85
+    expect(perPersonBudget({ budgetTotal: 304 })).toBe(33); // 33.44
   });
 
   it("모든 후보의 시간은 h 형식이고, 후보 id는 중복이 없다", () => {
