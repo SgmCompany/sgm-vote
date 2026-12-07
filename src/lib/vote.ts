@@ -5,13 +5,15 @@ export interface Vote {
   picks: string[];
   attendance?: Attendance;
   canDrive?: boolean;
+  comment?: string;
   updatedAt: string;
 }
 
 export interface VoteRules {
   candidateIds: readonly string[];
   members: readonly string[];
-  maxPicks: number;
+  /** null이면 제한 없음 */
+  maxPicks: number | null;
   askAttendance: boolean;
 }
 
@@ -20,6 +22,7 @@ export type ValidationResult =
   | { ok: false; error: string };
 
 const NAME_MAX = 20;
+export const COMMENT_MAX = 200;
 const ATTENDANCE: readonly Attendance[] = ["yes", "maybe", "no"];
 
 export function validateVote(input: unknown, rules: VoteRules): ValidationResult {
@@ -40,20 +43,29 @@ export function validateVote(input: unknown, rules: VoteRules): ValidationResult
   }
   const picks = [...new Set(body.picks as string[])];
   if (picks.length === 0) return { ok: false, error: "후보를 1곳 이상 선택해 주세요." };
-  if (picks.length > rules.maxPicks) {
+  if (rules.maxPicks !== null && picks.length > rules.maxPicks) {
     return { ok: false, error: `후보는 최대 ${rules.maxPicks}곳까지 고를 수 있어요.` };
   }
   if (picks.some((p) => !rules.candidateIds.includes(p))) {
     return { ok: false, error: "없는 후보가 포함되어 있습니다." };
   }
 
-  if (!rules.askAttendance) return { ok: true, vote: { name, picks } };
+  if (body.comment !== undefined && typeof body.comment !== "string") {
+    return { ok: false, error: "의견 형식이 올바르지 않습니다." };
+  }
+  const comment = typeof body.comment === "string" ? body.comment.trim() : "";
+  if (comment.length > COMMENT_MAX) {
+    return { ok: false, error: `의견은 ${COMMENT_MAX}자 이내로 적어 주세요.` };
+  }
+  const extra = comment ? { comment } : {};
+
+  if (!rules.askAttendance) return { ok: true, vote: { name, picks, ...extra } };
 
   const attendance = body.attendance as Attendance;
   if (!ATTENDANCE.includes(attendance)) return { ok: false, error: "참석 여부를 선택해 주세요." };
   const canDrive = body.canDrive === true;
 
-  return { ok: true, vote: { name, picks, attendance, canDrive } };
+  return { ok: true, vote: { name, picks, attendance, canDrive, ...extra } };
 }
 
 export interface TallyRow {

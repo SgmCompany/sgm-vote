@@ -23,7 +23,8 @@ export const TRIP = {
   headcountAssumed: 8,
   /** 비어 있으면 이름 직접 입력, 채우면 드롭다운으로 제한 */
   members: [] as string[],
-  maxPicks: 2,
+  /** null이면 선택 개수 제한 없음 */
+  maxPicks: null as number | null,
   askAttendance: true,
 } as const;
 

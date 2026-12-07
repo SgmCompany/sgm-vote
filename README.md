@@ -13,7 +13,7 @@
 `src/data/trip.ts`
 
 - `members`: 비워두면 이름 직접 입력, 채우면 드롭다운으로 제한 (명단 밖 이름은 서버에서 거절)
-- `maxPicks`: 1인당 선택 가능한 후보 수
+- `maxPicks`: 1인당 선택 가능한 후보 수 (`null`이면 제한 없음)
 - `askAttendance`: 참석 여부·차량 제공 여부를 함께 받을지
 - `CANDIDATES`: 후보지 목록
 

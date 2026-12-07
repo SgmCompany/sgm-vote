@@ -43,6 +43,25 @@ describe("validateVote", () => {
     expect(validateVote({ ...valid, name: "영희" }, withMembers).ok).toBe(true);
   });
 
+  it("제한이 null이면 여러 곳을 고를 수 있다", () => {
+    const r = validateVote({ ...valid, picks: ["a", "b", "c"] }, { ...rules, maxPicks: null });
+    expect(r.ok && r.vote.picks).toHaveLength(3);
+  });
+
+  it("의견은 trim해서 저장하고, 비어 있으면 저장하지 않는다", () => {
+    const r1 = validateVote({ ...valid, comment: "  온천 좋아요 " }, rules);
+    expect(r1.ok && r1.vote.comment).toBe("온천 좋아요");
+    const r2 = validateVote({ ...valid, comment: "   " }, rules);
+    expect(r2.ok && "comment" in r2.vote).toBe(false);
+  });
+
+  it.each([
+    ["200자 초과", "가".repeat(201)],
+    ["문자열 아님", 123],
+  ])("의견이 %s이면 거절한다", (_, comment) => {
+    expect(validateVote({ ...valid, comment }, rules).ok).toBe(false);
+  });
+
   it("참석 여부를 묻지 않으면 참석 필드를 저장하지 않는다", () => {
     const r = validateVote({ name: "철수", picks: ["a"] }, { ...rules, askAttendance: false });
     expect(r).toEqual({ ok: true, vote: { name: "철수", picks: ["a"] } });

@@ -26,7 +26,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -200,7 +201,8 @@ h2 {
   font-size: 0.9rem;
 }
 .field input,
-.field select {
+.field select,
+.field textarea {
   padding: 12px;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
@@ -315,4 +317,30 @@ h2 {
   font-weight: 700;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   cursor: pointer;
+}
+
+.field textarea {
+  resize: vertical;
+}
+.sub {
+  font-size: 1rem;
+  margin: 20px 0 8px;
+}
+.comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.comments li {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.comments b {
+  margin-right: 6px;
 }

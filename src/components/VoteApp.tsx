@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TRIP, type Candidate } from "@/data/trip";
-import type { Attendance, Summary, Vote } from "@/lib/vote";
+import { COMMENT_MAX, type Attendance, type Summary, type Vote } from "@/lib/vote";
 
 interface Props {
   candidates: Candidate[];
   members: string[];
-  maxPicks: number;
+  maxPicks: number | null;
   askAttendance: boolean;
 }
 
@@ -24,6 +24,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
   const [picks, setPicks] = useState<string[]>([]);
   const [attendance, setAttendance] = useState<Attendance | "">("");
   const [canDrive, setCanDrive] = useState(false);
+  const [comment, setComment] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [results, setResults] = useState<Results | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -49,13 +50,14 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
     setPicks(mine.picks);
     setAttendance(mine.attendance ?? "");
     setCanDrive(mine.canDrive ?? false);
+    setComment(mine.comment ?? "");
   }, [name, results]);
 
   function togglePick(id: string) {
     setMessage(null);
     setPicks((prev) => {
       if (prev.includes(id)) return prev.filter((p) => p !== id);
-      if (prev.length >= maxPicks) {
+      if (maxPicks !== null && prev.length >= maxPicks) {
         setMessage({ kind: "error", text: `최대 ${maxPicks}곳까지 고를 수 있어요.` });
         return prev;
       }
@@ -70,7 +72,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
       const res = await fetch("/api/votes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, picks, attendance, canDrive }),
+        body: JSON.stringify({ name, picks, attendance, canDrive, comment }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -98,7 +100,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
     <>
       <section>
         <h2>후보지 {candidates.length}곳</h2>
-        <p className="hint">카드를 눌러 선택하고, ▾로 동선을 볼 수 있어요. 최대 {maxPicks}곳.</p>
+        <p className="hint">카드를 눌러 선택하고, ▾로 동선을 볼 수 있어요. {maxPicks === null ? "여러 곳 선택 가능." : `최대 ${maxPicks}곳.`}</p>
         <ul className="cards">
           {candidates.map((c) => {
             const selected = picks.includes(c.id);
@@ -195,6 +197,17 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
           </>
         )}
 
+        <label className="field">
+          <span>의견 (선택)</span>
+          <textarea
+            value={comment}
+            maxLength={COMMENT_MAX}
+            rows={3}
+            placeholder="예: 온천이면 다 좋아요 / 일요일은 일찍 와야 해요"
+            onChange={(e) => setComment(e.target.value)}
+          />
+        </label>
+
         <p className="picked">
           선택: {picks.length ? picks.map((p) => byId.get(p)?.name).join(", ") : "없음"}
         </p>
@@ -234,6 +247,20 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                 </li>
               ))}
             </ul>
+            {results.votes.some((v) => v.comment) && (
+              <>
+                <h3 className="sub">의견</h3>
+                <ul className="comments">
+                  {results.votes
+                    .filter((v) => v.comment)
+                    .map((v) => (
+                      <li key={v.name}>
+                        <b>{v.name}</b> {v.comment}
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
           </>
         )}
       </section>
