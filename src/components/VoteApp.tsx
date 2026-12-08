@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { budgetTotal, perPersonBudget, type Candidate } from "@/data/trip";
 import { formatDuration } from "@/lib/format";
+import ShareImageButton from "@/components/ShareImageButton";
 import { COMMENT_MAX, type Attendance, type Summary, type Vote } from "@/lib/vote";
 
 interface Props {
@@ -348,6 +349,7 @@ export default function VoteApp({ candidates, members, maxPicks, askAttendance }
                 의견 없음 {results.summary.noPreference.length}명: {results.summary.noPreference.join(", ")}
               </p>
             )}
+            <ShareImageButton refreshKey={results.votes.map((v) => v.updatedAt).join()} />
             {results.votes.some((v) => v.comment) && (
               <>
                 <h3 className="sub">하고 싶은 말</h3>

@@ -560,3 +560,28 @@ h2 {
 main.report {
   max-width: 960px;
 }
+
+.share-image {
+  margin-top: 18px;
+}
+.report-actions .share-image {
+  margin-top: 0;
+}
+.secondary {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid var(--sign);
+  border-radius: 8px;
+  background: var(--sign);
+  color: var(--sign-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.report-actions {
+  align-items: flex-start;
+}
+.report-actions > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}

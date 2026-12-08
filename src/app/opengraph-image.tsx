@@ -1,16 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { CANDIDATES } from "@/data/trip";
+import { loadImageFont } from "@/lib/image-font";
 
 // 카톡 링크 미리보기. 초록 도로 표지판 모양
 export const alt = "SGM 겨울여행 어디로 갈까";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-// 도현체(OFL)를 이 이미지에 쓰는 글자만 남겨 줄인 파일.
-// 문구를 바꾸면 fonts/README.md의 명령으로 다시 만들어야 한다.
-const font = readFile(join(process.cwd(), "src/app/fonts/DoHyeon-og.ttf"));
 
 const GREEN = "#00663f";
 const WHITE = "#ffffff";
@@ -59,6 +54,6 @@ export default async function Image() {
         </div>
       </div>
     ),
-    { ...size, fonts: [{ name: "DoHyeon", data: await font, style: "normal", weight: 400 }] },
+    { ...size, fonts: await loadImageFont() },
   );
 }

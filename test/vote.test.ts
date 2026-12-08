@@ -205,3 +205,14 @@ describe("report", () => {
     expect(rows[2].votedAt).toContain("12:05"); // KST
   });
 });
+
+import { readFileSync } from "node:fs";
+import { imageChars } from "@/lib/image-text";
+
+describe("이미지 글꼴", () => {
+  it("이미지에 나올 수 있는 글자가 모두 서브셋 목록에 있다", () => {
+    const subset = new Set(readFileSync("src/app/fonts/DoHyeon-subset.chars.txt", "utf8"));
+    const missing = [...imageChars()].filter((ch) => !subset.has(ch));
+    expect(missing.join(""), "빠진 글자를 목록에 넣고 src/app/fonts/README.md대로 다시 만드세요").toBe("");
+  });
+});

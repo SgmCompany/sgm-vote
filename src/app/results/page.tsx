@@ -3,6 +3,7 @@ import { CANDIDATES, TRIP } from "@/data/trip";
 import { buildReport } from "@/lib/report";
 import { getStore } from "@/lib/store";
 import { summarize } from "@/lib/vote";
+import ShareImageButton from "@/components/ShareImageButton";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "SGM 투표 결과표", robots: { index: false } };
@@ -22,9 +23,10 @@ export default async function ResultsPage() {
         {summary.drivers}대.
         {notVoted.length > 0 && ` 아직 안 낸 사람: ${notVoted.join(", ")}.`}
       </p>
-      <p className="report-actions">
+      <div className="report-actions">
+        <ShareImageButton />
         <a href="/">투표 페이지로</a>
-      </p>
+      </div>
 
       <h2>후보별</h2>
       <div className="scroll">
